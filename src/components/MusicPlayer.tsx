@@ -1,6 +1,5 @@
-import { useRef } from "react";
+import { useRef, useEffect } from "react";
 import { useMusic } from "../contexts/MusicContext";
-import { useEffect } from "react";
 
 export const MusicPlayer = () => {
   const {
@@ -12,25 +11,26 @@ export const MusicPlayer = () => {
     setCurrentTime,
     nextTrack,
     prevTrack,
-    isplaying,
+    isPlaying,
     pause,
     play,
     volume,
     setVolume,
   } = useMusic();
-  const audioRef = useRef(null);
 
-  const handleTimeChange = (e) => {
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const handleTimeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const audio = audioRef.current;
     if (!audio) return;
+
     const newTime = parseFloat(e.target.value);
     audio.currentTime = newTime;
     setCurrentTime(newTime);
   };
 
-  const handleVolumeChange = (e) => {
-    const newVolume = parseFloat(e.target.value);
-    setVolume(newVolume);
+  const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setVolume(parseFloat(e.target.value));
   };
 
   useEffect(() => {
@@ -44,28 +44,20 @@ export const MusicPlayer = () => {
     const audio = audioRef.current;
     if (!audio) return;
 
-    if (isplaying) {
-      audio.play().catch((err) => console.error(err));
+    if (isPlaying) {
+      audio.play().catch(console.error);
     } else {
       audio.pause();
     }
-  }, [isplaying]);
+  }, [isPlaying]);
 
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
 
-    const handleLoadedMetadata = () => {
-      setDuration(audio.duration);
-    };
-
-    const handleTimeUpdate = () => {
-      setCurrentTime(audio.currentTime);
-    };
-
-    const handleEnded = () => {
-      nextTrack();
-    };
+    const handleLoadedMetadata = () => setDuration(audio.duration);
+    const handleTimeUpdate = () => setCurrentTime(audio.currentTime);
+    const handleEnded = () => nextTrack();
 
     audio.addEventListener("loadedmetadata", handleLoadedMetadata);
     audio.addEventListener("canplay", handleLoadedMetadata);
@@ -78,7 +70,7 @@ export const MusicPlayer = () => {
       audio.removeEventListener("timeupdate", handleTimeUpdate);
       audio.removeEventListener("ended", handleEnded);
     };
-  }, [setDuration, setCurrentTime, currentTrack, nextTrack]);
+  }, [setDuration, setCurrentTime, nextTrack]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -87,62 +79,51 @@ export const MusicPlayer = () => {
     audio.load();
     setCurrentTime(0);
     setDuration(0);
-  }, [currentTrack, setCurrentTime, setDuration]);
-  const progressPercentage = duration > 0 ? (currentTime / duration) * 100 : 0;
+  }, [currentTrack]);
+
+  const progressPercentage =
+    duration > 0 ? (currentTime / duration) * 100 : 0;
 
   return (
     <div className="music-player">
-      <audio
-        ref={audioRef}
-        src={currentTrack.url}
-        preload="metadata"
-        crossOrigin="anonymous"
-      />
+      <audio ref={audioRef} src={currentTrack.url} preload="metadata" />
 
       <div className="track-info">
-        <h3 className="track-title">{currentTrack.title}</h3>
-        <p className="track-artist">{currentTrack.artist}</p>
+        <h3>{currentTrack.title}</h3>
+        <p>{currentTrack.artist}</p>
       </div>
 
       <div className="progress-container">
-        <span className="time">{formatTime(currentTime)}</span>
+        <span>{formatTime(currentTime)}</span>
+
         <input
           type="range"
           min="0"
           max={duration || 0}
           step={0.1}
           value={currentTime || 0}
-          className="progress-bar"
           onChange={handleTimeChange}
-          style={{ "--progress": `${progressPercentage}%` }}
         />
-        <span className="time">{formatTime(duration)}</span>
+
+        <span>{formatTime(duration)}</span>
       </div>
+
       <div className="controls">
-        <button className="control-btn" onClick={prevTrack}>
-          ⏮
+        <button onClick={prevTrack}>⏮</button>
+        <button onClick={() => (isPlaying ? pause() : play())}>
+          {isPlaying ? "⏸" : "▶"}
         </button>
-        <button
-          className="control-btn play-btn"
-          onClick={() => (isplaying ? pause() : play())}
-        >
-          {isplaying ? "⏸" : "▶"}
-        </button>
-        <button className="control-btn" onClick={nextTrack}>
-          ⏭
-        </button>
+        <button onClick={nextTrack}>⏭</button>
       </div>
 
       <div className="volume-container">
-        <span className="vlue-icon">🔊</span>
         <input
           type="range"
           min="0"
           max="1"
           step="0.1"
-          className="volume-bar"
-          onChange={handleVolumeChange}
           value={volume}
+          onChange={handleVolumeChange}
         />
       </div>
     </div>
